@@ -134,6 +134,10 @@ def resolve_msshi_target_root(
     """Identify the primary local MSSHI installation root to audit/repair."""
     if explicit_root:
         p = Path(explicit_root).expanduser().absolute()
+        if not (p / "VERSION.json").is_file() and (p / "state.json").is_file():
+            st = read_cli_state(p)
+            if st.get("active_release_dir"):
+                return Path(st["active_release_dir"]), "explicit_msshi_home_release"
         return p, "explicit_target_root"
     state = read_cli_state(msshi_home)
     if state.get("active_release_dir"):
@@ -548,6 +552,14 @@ def collect_local_snapshot(
         target_root, msshi_home=m_home, hermes_home=h_home
     )
     target_ref = detect_target_ref(resolved_root)
+    installed_version: str | None = None
+    if resolved_root and (resolved_root / "VERSION.json").is_file():
+        try:
+            ver_doc = json.loads(reject_links(resolved_root / "VERSION.json").read_text(encoding="utf-8-sig"))
+            if isinstance(ver_doc, dict) and isinstance(ver_doc.get("version"), str):
+                installed_version = ver_doc["version"].strip() or None
+        except (OSError, ValueError):
+            pass
     hw = collect_hardware_telemetry(h_home)
     passive_profiles = inspect_profiles_passive(h_home)
     receipts = discover_receipts(h_home)
@@ -560,7 +572,7 @@ def collect_local_snapshot(
 
     target_exists = resolved_root is not None and resolved_root.is_dir()
     if run_cli and target_exists:
-        homes = {"msshi_home": msshi_home, "hermes_home": h_home}
+        homes = {"msshi_home": m_home, "hermes_home": h_home}
         doctor_res = _run_msshi_json(["doctor", "--json"], **homes)
         runtime_res = _run_msshi_json(["runtime", "status", "--home", str(h_home), "--json"], **homes)
         interaction_res = _run_msshi_json(["interaction", "--status", "--home", str(h_home)], **homes)
@@ -624,6 +636,7 @@ def collect_local_snapshot(
         "target_root": str(resolved_root) if resolved_root else None,
         "target_root_source": root_source,
         "target_ref": target_ref,
+        "installed_version": installed_version,
         "cli_state": cli_state,
         "hardware": hw,
         "five_statuses": five_statuses,

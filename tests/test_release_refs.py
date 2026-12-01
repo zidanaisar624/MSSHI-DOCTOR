@@ -10,6 +10,7 @@ from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from msshi_doctor_app.constants import UPSTREAM_FULL_NAME
 from msshi_doctor_app.github_client import GitHubClient
+from msshi_doctor_app.local_probe import resolve_msshi_target_root
 from msshi_doctor_app.safety import git_blob_sha1
 
 
@@ -62,3 +63,15 @@ class ReleaseRefTests(unittest.TestCase):
             self.assertEqual(self.client.download_pinned_file(self.new_sha, "docs/a #1.md", git_blob_sha1(b"ok")), b"ok")
             self.assertTrue(get.call_args.args[0].endswith("/docs/a%20%231.md"))
             self.assertNotIn("Authorization", get.call_args.kwargs["headers"])
+
+    def test_explicit_launcher_root_resolves_active_release_slot(self):
+        with TemporaryDirectory() as tmp:
+            launcher = Path(tmp)
+            rel_id = "0cc7c1f049ec11acaca1b3fa"
+            rel_dir = launcher / "releases" / rel_id
+            rel_dir.mkdir(parents=True)
+            (launcher / "state.json").write_text(json.dumps({"current": rel_id}), encoding="utf-8")
+            (rel_dir / "VERSION.json").write_text(json.dumps({"version": "3.2.2"}), encoding="utf-8")
+            resolved, source = resolve_msshi_target_root(explicit_root=launcher)
+            self.assertEqual(resolved, rel_dir.absolute())
+            self.assertEqual(source, "explicit_msshi_home_release")

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
+import shutil
 import sys
 
 APP_NAME = "MSSHI Doctor"
@@ -187,8 +188,19 @@ def resolve_cache_dir(explicit: str | Path | None = None) -> Path:
     """Resolve user-agnostic ETag cache directory outside HermesData to keep read-only probes pure."""
     if explicit:
         return Path(explicit).expanduser().absolute()
+    if env_cache := (os.environ.get("MSSHI_DOCTOR_CACHE_DIR") or "").strip():
+        return Path(env_cache).expanduser().absolute()
     if os.name == "nt":
         base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData/Local"))
+        try:
+            c_low = base.drive.upper() == "C:" and shutil.disk_usage("C:/").free < 3 * 1024**3
+        except OSError:
+            c_low = False
+        if c_low:
+            if Path("D:/MSSHI").exists():
+                return Path("D:/MSSHI/cache/doctor").absolute()
+            if Path("D:/HermesData/temp").exists():
+                return Path("D:/HermesData/temp/msshi-doctor-cache").absolute()
         return (base / "MSSHI-Doctor" / "cache").absolute()
     xdg = Path(os.environ.get("XDG_CACHE_HOME") or (Path.home() / ".cache"))
     return (xdg / "msshi-doctor").absolute()
