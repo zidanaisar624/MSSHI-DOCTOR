@@ -569,6 +569,9 @@ def collect_local_snapshot(
     interaction_res = {"ok": False, "exit_code": None, "data": None}
     trim_res = {"ok": False, "exit_code": None, "data": None}
     connect_res = {"ok": False, "exit_code": None, "data": None}
+    voice_res = {"ok": False, "exit_code": None, "data": None}
+    estimate_res = {"ok": False, "exit_code": None, "data": None}
+    origin_res = {"ok": False, "exit_code": None, "data": None}
 
     target_exists = resolved_root is not None and resolved_root.is_dir()
     if run_cli and target_exists:
@@ -578,12 +581,18 @@ def collect_local_snapshot(
         interaction_res = _run_msshi_json(["interaction", "--status", "--home", str(h_home)], **homes)
         trim_res = _run_msshi_json(["trim", "--status", "--home", str(h_home), "--profile", "default"], **homes)
         connect_res = _run_msshi_json(["connect", "--status", "--hermes-home", str(h_home), "--json"], **homes)
+        voice_res = _run_msshi_json(["voice", "--doctor", "--home", str(h_home), "--json"], **homes)
+        estimate_res = _run_msshi_json(["estimate", "--status", "--home", str(h_home), "--json"], **homes)
+        origin_res = _run_msshi_json(["origin", "status", "--home", str(h_home), "--json"], **homes)
 
     doctor_data = doctor_res.get("data") if isinstance(doctor_res.get("data"), dict) else None
     runtime_data = runtime_res.get("data") if isinstance(runtime_res.get("data"), dict) else None
     interaction_data = interaction_res.get("data") if isinstance(interaction_res.get("data"), dict) else None
     trim_data = trim_res.get("data") if isinstance(trim_res.get("data"), dict) else None
     connect_data = connect_res.get("data") if isinstance(connect_res.get("data"), dict) else None
+    voice_data = voice_res.get("data") if isinstance(voice_res.get("data"), dict) else None
+    estimate_data = estimate_res.get("data") if isinstance(estimate_res.get("data"), dict) else None
+    origin_data = origin_res.get("data") if isinstance(origin_res.get("data"), dict) else None
 
     # Merge passive profile metadata with doctor & interaction statuses
     doc_by_prof = {
@@ -648,6 +657,9 @@ def collect_local_snapshot(
         "interaction": interaction_data,
         "trim_default": trim_data,
         "connect_default": connect_data,
+        "voice_doctor": voice_data,
+        "estimate_status": estimate_data,
+        "origin_status": origin_data,
         "status": overall_status,
         "exit_code": exit_code,
     }

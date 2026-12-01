@@ -10,7 +10,7 @@ from urllib.error import URLError
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from msshi_doctor_app.constants import UPSTREAM_FULL_NAME
 from msshi_doctor_app.github_client import GitHubClient
-from msshi_doctor_app.local_probe import resolve_msshi_target_root
+from msshi_doctor_app.local_probe import collect_local_snapshot, resolve_msshi_target_root
 from msshi_doctor_app.safety import git_blob_sha1
 
 
@@ -75,3 +75,7 @@ class ReleaseRefTests(unittest.TestCase):
             resolved, source = resolve_msshi_target_root(explicit_root=launcher)
             self.assertEqual(resolved, rel_dir.absolute())
             self.assertEqual(source, "explicit_msshi_home_release")
+            snap = collect_local_snapshot(hermes_home=launcher, msshi_home=launcher, target_root=launcher, run_cli=False)
+            self.assertEqual(snap["installed_version"], "3.2.2")
+            for k in ("voice_doctor", "estimate_status", "origin_status"):
+                self.assertIn(k, snap)
