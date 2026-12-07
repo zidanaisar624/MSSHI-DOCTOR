@@ -151,23 +151,23 @@ class SelfUpdateTests(unittest.TestCase):
             app_dir = root / "portable"
             app_dir.mkdir()
             (app_dir / "MSSHI-Doctor.exe").write_bytes(b"v1.2.0")
-            zip_bytes = _make_zip({"MSSHI-Doctor.exe": b"v1.3.0"})
+            zip_bytes = _make_zip({"MSSHI-Doctor.exe": b"v99.0.0"})
             expected_sha = hashlib.sha256(zip_bytes).hexdigest()
             release_payload = {
-                "tag_name": "v1.3.0",
-                "name": "MSSHI Doctor 1.3.0",
-                "html_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/tag/v1.3.0",
+                "tag_name": "v99.0.0",
+                "name": "MSSHI Doctor 99.0.0",
+                "html_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/tag/v99.0.0",
                 "body": "Changelog test",
                 "assets": [
                     {
-                        "name": "MSSHI-Doctor-1.3.0-windows-x64.zip",
+                        "name": "MSSHI-Doctor-99.0.0-windows-x64.zip",
                         "size": len(zip_bytes),
-                        "browser_download_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/download/v1.3.0/MSSHI-Doctor-1.3.0-windows-x64.zip",
+                        "browser_download_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/download/v99.0.0/MSSHI-Doctor-99.0.0-windows-x64.zip",
                     },
                     {
                         "name": "SHA256SUMS.txt",
                         "size": 100,
-                        "browser_download_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/download/v1.3.0/SHA256SUMS.txt",
+                        "browser_download_url": f"https://github.com/{APP_REPO_FULL_NAME}/releases/download/v99.0.0/SHA256SUMS.txt",
                     },
                 ],
             }

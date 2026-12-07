@@ -150,7 +150,7 @@ def resolve_msshi_target_root(
 
 
 def detect_target_ref(target_root: Path | None) -> str:
-    """Detect GitHub target ref (e.g. 'v3.2.2') from local VERSION.json, defaulting safely."""
+    """Detect GitHub target ref (e.g. 'v3.3.0') from local VERSION.json, defaulting safely."""
     if target_root and (target_root / "VERSION.json").is_file():
         try:
             doc = json.loads(reject_links(target_root / "VERSION.json").read_text(encoding="utf-8-sig"))
@@ -657,6 +657,7 @@ def collect_local_snapshot(
         "interaction": interaction_data,
         "trim_default": trim_data,
         "connect_default": connect_data,
+        "optional_probe_exit_codes": {k:v.get("exit_code") for k,v in (("voice_doctor",voice_res),("estimate_status",estimate_res),("origin_status",origin_res))},
         "voice_doctor": voice_data,
         "estimate_status": estimate_data,
         "origin_status": origin_data,

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import sys
 
+from .readiness import component_details, readiness_rows
 from .constants import (
     APP_NAME,
     APP_VERSION,
@@ -76,6 +77,10 @@ def _print_local_human(report: dict) -> None:
     print("\n[5 Status Jujur]")
     for item in report.get("five_statuses", []):
         print(f"  - {item['title']}: [{item['badge']}] {item['detail']}")
+    for name, level, message in readiness_rows(report):
+        print(f"[{level}] {name} | {message}")
+    for detail in component_details(report):
+        print("  " + detail)
     profiles = report.get("profiles", [])
     print(f"\n[Profil Native Terdeteksi: {len(profiles)}]")
     for prof in profiles:
@@ -190,6 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
             f"({UPSTREAM_FULL_NAME}), Safe Repair 6-Langkah, dan Rollback."
         ),
     )
+    parser.add_argument("--self-check", action="store_true", help="Cek aset UI bawaan tanpa membuka profil atau jaringan.")
     parser.add_argument("--version", action="store_true", help="Tampilkan versi MSSHI Doctor App.")
     parser.add_argument("--gui", action="store_true", help="Buka antarmuka desktop ringan (Tkinter).")
     parser.add_argument("--local", action="store_true", help="Jalankan diagnostik lokal read-only.")
@@ -226,7 +232,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--apply", action="store_true", help="Terapkan aksi perbaikan/rollback secara atomik.")
     parser.add_argument("--yes", action="store_true", help="Konfirmasi non-interaktif untuk otomatisasi.")
     parser.add_argument("--json", action="store_true", help="Cetak keluaran JSON terstruktur.")
-    parser.add_argument("--ref", help="Target branch/tag/commit GitHub (default otomatis dari VERSION.json atau v3.2.2).")
+    parser.add_argument("--ref", help="Target branch/tag/commit GitHub (default otomatis dari VERSION.json atau v3.3.0).")
     parser.add_argument("--scope", choices=("core", "full"), default="core", help="Cakupan audit file Zona 1.")
     parser.add_argument("--files", nargs="+", help="Daftar path relatif Zona 1 yang dipilih untuk --online-fix.")
     parser.add_argument("--target-root", help="Path eksplisit direktori instalasi MSSHI lokal.")
@@ -252,6 +258,15 @@ def run_cli(argv: list[str] | None = None, *, client: GitHubClient | None = None
         else:
             print(f"{APP_NAME} v{APP_VERSION}")
         return EXIT_HEALTHY
+
+    if args.self_check:
+        from .constants import resolve_assets_dir
+        assets = resolve_assets_dir()
+        expected = ("msshi-doctor.ico", "msshi-doctor-icon-64.png", "msshi-doctor-banner-ui.png")
+        ready = all((assets / name).is_file() and (assets / name).stat().st_size > 0 for name in expected)
+        if sys.stdout is not None:
+            print("OK" if ready else "BUNDLED_ASSET_MISSING")
+        return 0 if ready else 1
 
     if args.gui:
         from .gui import launch_gui

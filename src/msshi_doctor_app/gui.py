@@ -11,6 +11,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 import webbrowser
 
+from .readiness import component_details, readiness_rows
 from .constants import (
     APP_NAME,
     APP_VERSION,
@@ -826,6 +827,26 @@ class MSSSIDoctorGUI(tk.Tk):
             detail_lbl.pack(anchor="w", fill="x")
             self._status_card_widgets.append((title_lbl, badge_lbl, detail_lbl))
 
+        self.readiness_strip = []
+        for _ in range(3):
+            label = tk.Label(page, anchor="w", padx=10, pady=2, bg=p["surface_alt"], fg=p["text_muted"])
+            label.pack(fill="x", pady=1)
+            self.readiness_strip.append(label)
+
+        self.voice_details = tk.StringVar(value="Belum diketahui")
+        self.readiness_note = tk.StringVar()
+        def show_voice():
+            self.readiness_note.set(self.voice_details.get())
+        def show_budget():
+            self.readiness_note.set("Simulasi lokal memakai cadangan USD 1,00. Cek saldo untuk tugas di Connect.")
+        def show_brief():
+            self.readiness_note.set("Isi bahan, audiens, dan pembeda. Sumber tertutup berstatus belum dapat diperiksa.")
+        actions = tk.Frame(page, bg=p["bg"])
+        actions.pack(fill="x")
+        for title, action in (("Lihat komponen suara",show_voice),("Lihat rincian biaya",show_budget),("Lihat syarat brief",show_brief)):
+            tk.Button(actions, text=title, command=action).pack(anchor="w")
+        tk.Label(page, textvariable=self.readiness_note, justify="left", anchor="w",
+                 wraplength=350, bg=p["bg"], fg=p["text_muted"]).pack(fill="x")
         # 6 Native Profiles Table
         tk.Label(
             page,
@@ -896,7 +917,7 @@ class MSSSIDoctorGUI(tk.Tk):
         ref_combo = ttk.Combobox(
             mid_row,
             textvariable=self._ref_var,
-            values=tuple(dict.fromkeys((self.default_ref, DEFAULT_REF, "v3.2.1", "v3.1.2", "main"))),
+            values=tuple(dict.fromkeys((self.default_ref, DEFAULT_REF, "v3.2.5", "v3.2.4", "v3.2.3", "v3.2.2", "v3.2.1", "v3.1.2", "main"))),
             width=14,
             style="Dark.TCombobox",
         )
@@ -1254,6 +1275,11 @@ class MSSSIDoctorGUI(tk.Tk):
             "INFO": (p["cyan"], p["cyan_soft"]),
             "UNKNOWN": (p["text_muted"], p["surface_alt"]),
         }
+        self.voice_details.set("\n".join(component_details(snap)))
+        self.readiness_note.set("")
+        for label, (name, level, message) in zip(self.readiness_strip, readiness_rows(snap)):
+            fg, bg = color_map.get(level, (p["cyan"], p["cyan_soft"]))
+            label.configure(text=f"[{level}] {name} | {message}", fg=fg, bg=bg)
         for idx, item in enumerate(snap.get("five_statuses", [])[:5]):
             title_lbl, badge_lbl, detail_lbl = self._status_card_widgets[idx]
             fg_c, bg_c = color_map.get(item.get("status", "INFO"), (p["cyan"], p["cyan_soft"]))
